@@ -1,0 +1,58 @@
+// Prisma schema for the Calendly-like scheduling app
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int             @id @default(autoincrement())
+  name      String
+  email     String          @unique
+  password  String
+  createdAt DateTime        @default(now())
+
+  availabilities Availability[]
+  bookingLinks   BookingLink[]
+}
+
+model Availability {
+  id        Int      @id @default(autoincrement())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  date      DateTime @db.Date
+  startTime String   @db.VarChar(5)
+  endTime   String   @db.VarChar(5)
+  createdAt DateTime @default(now())
+
+  @@index([userId, date], map: "idx_availability_user_date")
+}
+
+model BookingLink {
+  id        Int      @id @default(autoincrement())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  slug      String   @unique @db.VarChar(64)
+  createdAt DateTime @default(now())
+
+  bookings Booking[]
+
+  @@index([slug], map: "idx_booking_link_slug")
+}
+
+model Booking {
+  id            Int         @id @default(autoincrement())
+  bookingLink   BookingLink @relation(fields: [bookingLinkId], references: [id], onDelete: Cascade)
+  bookingLinkId Int
+  date          DateTime    @db.Date
+  startTime     String      @db.VarChar(5)
+  endTime       String      @db.VarChar(5)
+  createdAt     DateTime    @default(now())
+
+  @@unique([bookingLinkId, date, startTime], map: "uq_booking_link_date_start")
+  @@index([bookingLinkId, date, startTime], map: "idx_booking_link_date_start")
+}
